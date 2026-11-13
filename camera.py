@@ -1,18 +1,39 @@
 import cv2
 import mediapipe as mp
+from mediapipe.tasks import python
+from mediapipe.tasks.python import vision
 import numpy as np
-import pyautogui
 import webbrowser
 import time
 import math
+import os
 import logging
+import subprocess
+import shutil
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("VisionSystem")
 
-# Safety setting for PyAutoGUI
-pyautogui.PAUSE = 0.05
-pyautogui.FAILSAFE = True
+# Safe PyAutoGUI import with graceful fallback
+HAS_PYAUTOGUI = False
+try:
+    import pyautogui
+    pyautogui.PAUSE = 0.05
+    pyautogui.FAILSAFE = True
+    HAS_PYAUTOGUI = True
+    logger.info("PyAutoGUI initialized successfully.")
+except (Exception, SystemExit) as e:
+    logger.warning(f"PyAutoGUI not available ({e}). Using native system commands.")
+
+# Standard 21-point Hand Landmark Connections
+HAND_CONNECTIONS = [
+    (0, 1), (1, 2), (2, 3), (3, 4),        # Thumb
+    (0, 5), (5, 6), (6, 7), (7, 8),        # Index
+    (9, 10), (10, 11), (11, 12),           # Middle
+    (13, 14), (14, 15), (15, 16),          # Ring
+    (0, 17), (17, 18), (18, 19), (19, 20), # Pinky
+    (5, 9), (9, 13), (13, 17), (0, 9), (0, 13) # Palm
+]
 
 class VisionSystem:
     def __init__(self, camera_index=0):
@@ -28,19 +49,24 @@ class VisionSystem:
         else:
             logger.warning("Camera could not be opened. Fallback test frame will be rendered.")
 
-        # MediaPipe Hands Setup
-        self.mp_hands = mp.solutions.hands
-        self.hands = self.mp_hands.Hands(
-            static_image_mode=False,
-            max_num_hands=1,
-            min_detection_confidence=0.7,
+        # MediaPipe Tasks GestureRecognizer Setup
+        model_path = os.path.join(os.path.dirname(__file__), 'gesture_recognizer.task')
+        base_options = python.BaseOptions(model_asset_path=model_path)
+        options = vision.GestureRecognizerOptions(
+            base_options=base_options,
+            num_hands=1,
+            min_hand_detection_confidence=0.6,
+            min_hand_presence_confidence=0.6,
             min_tracking_confidence=0.6
         )
-        self.mp_draw = mp.solutions.drawing_utils
-        self.mp_drawing_styles = mp.solutions.drawing_styles
+        self.gesture_recognizer = vision.GestureRecognizer.create_from_options(options)
 
-        # OpenCV Face Detection Setup
-        cascade_path = cv2.data.haarcascades + 'haarcascade_frontalface_default.xml'
+        # OpenCV Face Detection Setup (Haar Cascade)
+        local_cascade = os.path.join(os.path.dirname(__file__), 'haarcascade_frontalface_default.xml')
+        if os.path.exists(local_cascade):
+            cascade_path = local_cascade
+        else:
+            cascade_path = getattr(cv2.data, 'haarcascades', '') + 'haarcascade_frontalface_default.xml'
         self.face_cascade = cv2.CascadeClassifier(cascade_path)
 
         # Telemetry State
@@ -55,23 +81,23 @@ class VisionSystem:
         self.actions_enabled = True
         self.mode = 'all'  # 'all', 'gesture_only', 'face_only'
 
-    def _get_finger_states(self, landmarks):
-        """
-        Determines extension state [Thumb, Index, Middle, Ring, Pinky]
-        True if finger is extended, False if folded.
-        """
-        tips = [4, 8, 12, 16, 20]
-        fingers = []
+    def _draw_hand_landmarks(self, frame, landmarks):
+        """Renders hand skeleton connections and joints on the video frame."""
+        h, w, _ = frame.shape
+        points = []
+        for lm in landmarks:
+            cx, cy = int(lm.x * w), int(lm.y * h)
+            points.append((cx, cy))
 
-        # Thumb detection: check distance between tip (4) and IP joint (3) vs wrist/MCP
-        # Horizontal relative check
-        fingers.append(landmarks[tips[0]].x < landmarks[tips[0] - 1].x)
+        # Draw connection lines
+        for start_idx, end_idx in HAND_CONNECTIONS:
+            if start_idx < len(points) and end_idx < len(points):
+                cv2.line(frame, points[start_idx], points[end_idx], (0, 230, 255), 2)
 
-        # 4 Fingers: check if tip Y coordinate is higher (lower value in image) than PIP joint
-        for tip in tips[1:]:
-            fingers.append(landmarks[tip].y < landmarks[tip - 2].y)
-
-        return fingers
+        # Draw landmark nodes
+        for pt in points:
+            cv2.circle(frame, pt, 4, (0, 255, 128), -1)
+            cv2.circle(frame, pt, 2, (255, 255, 255), -1)
 
     def _trigger_action(self, gesture_name):
         """Triggers desktop or browser action if actions are enabled and cooldown elapsed."""
@@ -84,23 +110,35 @@ class VisionSystem:
 
         self.last_action_time = now
         try:
-            if gesture_name == "Peace (V Sign)":
+            if gesture_name in ("Victory", "Peace (V Sign)"):
                 logger.info("Action: Opening Web Browser")
                 webbrowser.open_new_tab("https://github.com")
-            elif gesture_name == "Pointing":
+            elif gesture_name in ("Pointing_Up", "Pointing"):
                 logger.info("Action: Scroll Down")
-                pyautogui.scroll(-5)
-            elif gesture_name == "Open Palm":
+                if HAS_PYAUTOGUI:
+                    pyautogui.scroll(-5)
+            elif gesture_name in ("Open_Palm", "Open Palm"):
                 logger.info("Action: Volume Up")
-                pyautogui.press("volumeup")
-            elif gesture_name == "Fist":
+                if HAS_PYAUTOGUI:
+                    pyautogui.press("volumeup")
+                elif shutil.which("amixer"):
+                    subprocess.run(["amixer", "-D", "pulse", "sset", "Master", "5%+"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                elif shutil.which("wpctl"):
+                    subprocess.run(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "5%+"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            elif gesture_name in ("Closed_Fist", "Fist"):
                 logger.info("Action: Volume Down")
-                pyautogui.press("volumedown")
-            elif gesture_name == "Thumbs Up":
+                if HAS_PYAUTOGUI:
+                    pyautogui.press("volumedown")
+                elif shutil.which("amixer"):
+                    subprocess.run(["amixer", "-D", "pulse", "sset", "Master", "5%-"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                elif shutil.which("wpctl"):
+                    subprocess.run(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "5%-"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            elif gesture_name in ("Thumb_Up", "Thumbs Up"):
                 logger.info("Action: Media Play/Pause")
-                pyautogui.press("playpause")
+                if HAS_PYAUTOGUI:
+                    pyautogui.press("playpause")
         except Exception as e:
-            logger.error(f"PyAutoGUI action error: {e}")
+            logger.error(f"Action trigger error: {e}")
 
     def _draw_hud(self, frame):
         """Draws a sleek overlay HUD with telemetry on the video frame."""
@@ -140,7 +178,6 @@ class VisionSystem:
 
     def process_frame(self):
         if not self.is_camera_open:
-            # Retry opening in case camera was plugged in
             self.cap.open(self.camera_index)
             self.is_camera_open = self.cap.isOpened()
             if not self.is_camera_open:
@@ -151,8 +188,9 @@ class VisionSystem:
         if not success:
             return self._generate_fallback_frame()
 
-        # Flip horizontally for selfie/mirror view
+        # Flip horizontally for selfie mirror view
         frame = cv2.flip(frame, 1)
+        h, w, _ = frame.shape
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         
         self.current_gesture = "None"
@@ -165,7 +203,7 @@ class VisionSystem:
             self.fps = 1.0 / time_diff
         self.prev_time = curr_time
 
-        # 1. Face Recognition / Detection Pipeline
+        # 1. Face Detection Pipeline
         if self.mode in ('all', 'face_only'):
             gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
             faces = self.face_cascade.detectMultiScale(
@@ -176,43 +214,37 @@ class VisionSystem:
             )
             self.faces_detected = len(faces)
             for (x, y, fw, fh) in faces:
-                # Stylish corner-bracket bounding box
                 cv2.rectangle(frame, (x, y), (x + fw, y + fh), (0, 255, 128), 2)
                 cv2.rectangle(frame, (x, y - 24), (x + 120, y), (0, 255, 128), -1)
                 cv2.putText(frame, "ID: Verified", (x + 6, y - 7),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 0, 0), 2)
 
-        # 2. Hand Gesture Recognition Pipeline
+        # 2. Hand Gesture Pipeline (MediaPipe GestureRecognizer)
         if self.mode in ('all', 'gesture_only'):
-            results = self.hands.process(rgb_frame)
+            mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
+            result = self.gesture_recognizer.recognize(mp_image)
 
-            if results.multi_hand_landmarks:
-                for hand_landmarks in results.multi_hand_landmarks:
-                    self.mp_draw.draw_landmarks(
-                        frame,
-                        hand_landmarks,
-                        self.mp_hands.HAND_CONNECTIONS,
-                        self.mp_drawing_styles.get_default_hand_landmarks_style(),
-                        self.mp_drawing_styles.get_default_hand_connections_style()
-                    )
-                    fingers = self._get_finger_states(hand_landmarks.landmark)
+            if result.gestures and len(result.gestures) > 0:
+                top_gesture = result.gestures[0][0]
+                gesture_name = top_gesture.category_name
+                
+                # Friendly display names
+                display_map = {
+                    "Victory": "Peace (V Sign)",
+                    "Pointing_Up": "Pointing",
+                    "Open_Palm": "Open Palm",
+                    "Closed_Fist": "Fist",
+                    "Thumb_Up": "Thumbs Up",
+                    "Thumb_Down": "Thumbs Down"
+                }
+                self.current_gesture = display_map.get(gesture_name, gesture_name)
+                
+                if self.current_gesture not in ("None", "Unrecognized"):
+                    self._trigger_action(self.current_gesture)
 
-                    # Classify Gestures
-                    if fingers == [False, True, True, False, False]:
-                        self.current_gesture = "Peace (V Sign)"
-                        self._trigger_action(self.current_gesture)
-                    elif fingers == [False, True, False, False, False]:
-                        self.current_gesture = "Pointing"
-                        self._trigger_action(self.current_gesture)
-                    elif all(fingers):
-                        self.current_gesture = "Open Palm"
-                        self._trigger_action(self.current_gesture)
-                    elif not any(fingers):
-                        self.current_gesture = "Fist"
-                        self._trigger_action(self.current_gesture)
-                    elif fingers == [True, False, False, False, False]:
-                        self.current_gesture = "Thumbs Up"
-                        self._trigger_action(self.current_gesture)
+            if result.hand_landmarks and len(result.hand_landmarks) > 0:
+                for hand_lms in result.hand_landmarks:
+                    self._draw_hand_landmarks(frame, hand_lms)
 
         # Draw HUD overlay
         self._draw_hud(frame)
