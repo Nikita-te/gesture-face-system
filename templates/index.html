@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisionSync — Gesture & Face Recognition System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Navigation Header -->
+        <header class="navbar">
+            <div class="brand">
+                <div class="logo-icon">👁️</div>
+                <div>
+                    <h2>VisionSync</h2>
+                    <span class="subtext">Computer Vision & HCI Dashboard</span>
+                </div>
+            </div>
+            <div class="header-status">
+                <span class="badge online">● System Active</span>
+                <span class="tech-pill">Flask</span>
+                <span class="tech-pill">OpenCV</span>
+                <span class="tech-pill">MediaPipe</span>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="dashboard-grid">
+            <!-- Left: Video Stream -->
+            <section class="video-panel">
+                <div class="feed-wrapper">
+                    <img id="video-stream" src="{{ url_for('video_feed') }}" alt="Live Feed">
+                    <div class="stream-tag">● LIVE STREAM</div>
+                    <div class="stream-fps"><span id="fps-counter">0.0</span> FPS</div>
+                </div>
+
+                <div class="quick-status-bar">
+                    <div class="status-indicator">
+                        <span class="dot" id="active-dot"></span>
+                        <span id="system-status-msg">Processing pipeline active</span>
+                    </div>
+                    <div class="action-toggle-wrapper">
+                        <label class="switch">
+                            <input type="checkbox" id="actions-checkbox" checked onchange="handleActionsToggle(this.checked)">
+                            <span class="slider round"></span>
+                        </label>
+                        <span class="toggle-label">OS Input Actions (PyAutoGUI)</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right: Controls & Telemetry -->
+            <aside class="control-panel">
+                <!-- Telemetry Card -->
+                <div class="card telemetry-card">
+                    <div class="card-title">Real-Time Telemetry</div>
+                    <div class="metric-row">
+                        <span class="label">Recognized Gesture</span>
+                        <span class="metric-badge gesture" id="gesture-text">None</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="label">Faces Identified</span>
+                        <span class="metric-badge faces" id="faces-text">0</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="label">Pipeline Latency</span>
+                        <span class="metric-badge latency" id="latency-text">&lt; 30ms</span>
+                    </div>
+                </div>
+
+                <!-- Pipeline Mode Switcher -->
+                <div class="card mode-card">
+                    <div class="card-title">Detection Pipeline</div>
+                    <div class="mode-selector">
+                        <button class="mode-btn active" data-mode="all" onclick="setMode('all', this)">Combined</button>
+                        <button class="mode-btn" data-mode="gesture_only" onclick="setMode('gesture_only', this)">Gestures Only</button>
+                        <button class="mode-btn" data-mode="face_only" onclick="setMode('face_only', this)">Face Only</button>
+                    </div>
+                </div>
+
+                <!-- Gesture Command Cheat Sheet -->
+                <div class="card cheat-sheet-card">
+                    <div class="card-title">Gesture Controls & Actions</div>
+                    <ul class="gesture-list">
+                        <li>
+                            <div class="gesture-icon">✌️</div>
+                            <div class="gesture-info">
+                                <strong>Peace / V Sign</strong>
+                                <span>Opens GitHub in default browser</span>
+                            </div>
+                        </li>
+                        <li>
+                            <div class="gesture-icon">🖐️</div>
+                            <div class="gesture-info">
+                                <strong>Open Palm</strong>
+                                <span>Increases System Volume (PyAutoGUI)</span>
+                            </div>
+                        </li>
+                        <li>
+                            <div class="gesture-icon">✊</div>
+                            <div class="gesture-info">
+                                <strong>Fist</strong>
+                                <span>Decreases System Volume (PyAutoGUI)</span>
+                            </div>
+                        </li>
+                        <li>
+                            <div class="gesture-icon">☝️</div>
+                            <div class="gesture-info">
+                                <strong>Index Pointing</strong>
+                                <span>Scrolls page down</span>
+                            </div>
+                        </li>
+                        <li>
+                            <div class="gesture-icon">👍</div>
+                            <div class="gesture-info">
+                                <strong>Thumbs Up</strong>
+                                <span>Media Play / Pause</span>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <script>
+        function setMode(mode, btn) {
+            fetch('/api/mode', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mode: mode })
+            }).then(() => {
+                document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            }).catch(err => console.error("Mode update failed", err));
+        }
+
+        function handleActionsToggle(enabled) {
+            fetch('/api/toggle_actions', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ enabled: enabled })
+            }).catch(err => console.error("Toggle actions failed", err));
+        }
+
+        // Poll telemetry every 250ms
+        setInterval(() => {
+            fetch('/api/status')
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('gesture-text').innerText = data.gesture;
+                    document.getElementById('faces-text').innerText = data.faces_detected;
+                    document.getElementById('fps-counter').innerText = data.fps;
+
+                    const gestureBadge = document.getElementById('gesture-text');
+                    if (data.gesture !== "None" && data.gesture !== "Standby") {
+                        gestureBadge.classList.add('active-highlight');
+                    } else {
+                        gestureBadge.classList.remove('active-highlight');
+                    }
+                })
+                .catch(err => console.error("Telemetry error", err));
+        }, 250);
+    </script>
+</body>
+</html>
