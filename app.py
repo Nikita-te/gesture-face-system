@@ -31,6 +31,9 @@ def get_status():
     return jsonify({
         "gesture": vision.current_gesture,
         "faces_detected": vision.faces_detected,
+        "emotion": vision.current_emotion,
+        "emotion_confidence": int(vision.emotion_confidence * 100),
+        "smile_percentage": vision.smile_percentage,
         "fps": round(vision.fps, 1),
         "mode": vision.mode,
         "actions_enabled": vision.actions_enabled,

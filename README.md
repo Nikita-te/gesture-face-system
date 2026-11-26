@@ -1,22 +1,23 @@
-# 🖐️ VisionSync: Air Canvas & Gesture Recognition System
+# 🖐️ VisionSync: Air Canvas & Facial Emotion AI Studio
 
-A real-time, browser-based computer vision application built with **Flask**, **OpenCV**, **MediaPipe**, and **PyAutoGUI**. This system features an **interactive Air Canvas for in-air finger drawing**, dynamic gesture classification for touchless OS/browser controls, and facial detection.
+A real-time, browser-based computer vision application built with **Flask**, **OpenCV**, **MediaPipe**, and **PyAutoGUI**. This system combines an **interactive Air Canvas for in-air drawing**, **deep facial emotion recognition**, touchless mid-air gesture controls, and face tracking.
 
 ---
 
 ## 🌟 Key Features
 
-- **🎨 Air Canvas (In-Air Drawing)**: Wave your index finger in the air to draw fluid, glowing strokes directly over your webcam stream or on a dark digital blackboard.
-- **✋ Intuitive Mid-Air Pen Control**:
-  - ☝️ **Draw Mode**: Extend index finger only to paint.
-  - ✌️ **Hover / Select Mode**: Raise index + middle fingers (peace sign) to move the cursor without drawing, or hover over top virtual palette buttons to switch colors!
-  - ✊ **Fist Eraser**: Fold all fingers to instantly rub out drawn strokes.
+- **🎭 Real-Time Facial Emotion AI**:
+  - Uses Google MediaPipe's **FaceLandmarker with 52 ARKit Facial Blendshape coefficients** to detect nuanced human expressions in real time.
+  - Recognizes: **Happy 😄** (Smile Detection), **Surprised 😲**, **Angry 😠**, **Sad 😢**, **Disgusted 🤢**, **Winking 😉**, and **Neutral 😐**.
+  - Dynamic HUD Cyber Box: Automatically colors the face bounding box and displays live confidence scores & smile percentage meters.
+- **🎨 Air Canvas (In-Air Finger Drawing)**:
+  - ☝️ **Draw Mode**: Wave your index finger in the air to paint fluid neon brush strokes.
+  - ✌️ **Hover & Select Mode**: Raise two fingers (peace sign) to move the cursor without drawing, or hover over top virtual palette buttons to switch colors!
+  - ✊ **Fist Eraser**: Fold all fingers to instantly rub out drawn strokes in a circular radius.
   - 🔝 **Virtual Touch Palette**: Floating on-screen buttons in the video feed (Cyan, Green, Pink, Yellow, Red, Eraser, Clear).
 - **💾 Artwork Export**: Save your in-air drawings directly as downloadable high-resolution PNG images.
-- **⚡ Real-Time Gesture Recognition**: Uses Google MediaPipe to track 21 3D hand landmarks and classify gestures.
 - **🤖 Touchless OS & Browser Controls**: Maps gestures to desktop actions (volume controls, page scrolling, media playback, web browser navigation).
-- **👁️ OpenCV Face Identification**: Real-time bounding box detection and tracking.
-- **🌐 Responsive Glassmorphic Web Dashboard**: Live MJPEG streaming with real-time telemetry, brush size sliders, color swatches, and mode toggles.
+- **🌐 Responsive Glassmorphic Web Dashboard**: Live MJPEG video stream with telemetry, real-time emotion meters, smile gauges, and mode toggles.
 
 ---
 
@@ -24,11 +25,12 @@ A real-time, browser-based computer vision application built with **Flask**, **O
 
 | Component | Technology | Purpose |
 | :--- | :--- | :--- |
-| **Backend** | Python 3, Flask | Server, MJPEG streaming API, REST endpoints |
-| **Computer Vision** | OpenCV (`cv2`) | Canvas masking/blending, face detection, frame encoding |
-| **HCI & Tracking** | Google MediaPipe | 21-point hand landmark tracking & gesture inference |
+| **Backend** | Python 3, Flask | Server, MJPEG live streaming API, REST endpoints |
+| **Emotion AI & Mesh** | MediaPipe FaceLandmarker | 52 ARKit blendshapes & 478 3D facial landmarks |
+| **Air Canvas & HCI** | MediaPipe GestureRecognizer | 21-point hand tracking, air stylus, on-screen touch palette |
+| **Computer Vision** | OpenCV (`cv2`) | Face bounding boxes, canvas masking, frame blending |
 | **System Automation**| PyAutoGUI, webbrowser | OS keyboard/mouse input & browser events |
-| **Frontend** | HTML5, CSS3, JavaScript | Modern dark-mode dashboard with real-time polling |
+| **Frontend** | HTML5, CSS3, JavaScript | Dark glassmorphism dashboard with live telemetry polling |
 
 ---
 
@@ -64,15 +66,18 @@ http://localhost:5000
 
 ---
 
-## 🎮 Air Canvas & Gesture Controls
+## 🎭 Emotions & Gestures Guide
 
-| Gesture | Action in Air Canvas | Action in OS Control Mode |
-| :--- | :--- | :--- |
-| ☝️ **Index Finger Only** | **Draw in Air** (smooth neon brush strokes) | Scroll Page Down (`pyautogui.scroll(-5)`) |
-| ✌️ **Two Fingers (Peace)** | **Hover & Palette Select** (move stylus or pick colors) | Open GitHub in Default Browser |
-| ✊ **Closed Fist** | **Fist Eraser** (rub out drawn lines) | Volume Down (`pyautogui.press('volumedown')`) |
-| 🖐️ **Open Palm** | Navigation / Pause Drawing | Volume Up (`pyautogui.press('volumeup')`) |
-| 👍 **Thumbs Up** | Status Confirmation | Media Play / Pause (`pyautogui.press('playpause')`) |
+| Expression / Gesture | Action & Classification |
+| :--- | :--- |
+| 😄 **Smile / Laugh** | **Happy** (Lights up the live Smile Meter!) |
+| 😲 **Jaw Open + Eyebrows Raised** | **Surprised** expression detection |
+| 😠 **Furrowed Eyebrows** | **Angry / Focused** expression detection |
+| 😉 **Wink One Eye** | **Winking** expression detection |
+| 😐 **Relaxed Face** | **Neutral** balanced state |
+| ☝️ **Index Finger Only** | **Air Canvas Drawing** (draws smooth glowing strokes) |
+| ✌️ **Two Fingers (Peace)** | **Hover & Palette Select** (touch top header buttons in air) |
+| ✊ **Closed Fist** | **Fist Eraser** (rubs out drawn lines) |
 
 ---
 
@@ -81,15 +86,17 @@ http://localhost:5000
 ```
 gesture-face-system/
 ├── app.py                            # Flask server and REST endpoints
-├── camera.py                         # VisionSystem (Air Canvas engine + MediaPipe + OpenCV)
-├── gesture_recognizer.task           # Pre-trained MediaPipe Gesture model
-├── haarcascade_frontalface_default.xml # OpenCV Haar cascade model
+├── camera.py                         # VisionSystem (Emotion AI + Air Canvas + MediaPipe)
+├── face_landmarker.task              # MediaPipe 52-blendshape FaceLandmarker model
+├── gesture_recognizer.task           # MediaPipe 21-landmark Hand Gesture model
+├── haarcascade_frontalface_default.xml # OpenCV Haar cascade face model
+├── haarcascade_smile.xml             # OpenCV Haar cascade smile model
 ├── requirements.txt                  # Pinned dependencies
 ├── static/
 │   └── css/
 │       └── style.css                 # Responsive glassmorphism styling
 ├── templates/
-│   └── index.html                    # Web dashboard with canvas controls
+│   └── index.html                    # Web dashboard with emotion meters & canvas controls
 └── README.md                         # Documentation & portfolio guide
 ```
 

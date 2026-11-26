@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VisionSync — Air Canvas & Gesture Recognition System</title>
+    <title>VisionSync — Air Canvas & Facial Emotion AI</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,16 +14,17 @@
         <!-- Navigation Header -->
         <header class="navbar">
             <div class="brand">
-                <div class="logo-icon">🎨</div>
+                <div class="logo-icon">🎭</div>
                 <div>
-                    <h2>VisionSync Air Canvas</h2>
-                    <span class="subtext">Wave in the Air to Draw & Control</span>
+                    <h2>VisionSync AI Studio</h2>
+                    <span class="subtext">Facial Emotion AI & Air Canvas Virtual Drawing</span>
                 </div>
             </div>
             <div class="header-status">
                 <span class="badge online">● System Active</span>
+                <span class="tech-pill">Emotion AI</span>
                 <span class="tech-pill">Air Canvas</span>
-                <span class="tech-pill">MediaPipe</span>
+                <span class="tech-pill">MediaPipe Blendshapes</span>
                 <span class="tech-pill">OpenCV</span>
             </div>
         </header>
@@ -34,15 +35,16 @@
             <section class="video-panel">
                 <div class="feed-wrapper">
                     <img id="video-stream" src="{{ url_for('video_feed') }}" alt="Live Feed">
-                    <div class="stream-tag" id="stream-indicator">● AIR CANVAS LIVE</div>
+                    <div class="stream-tag" id="stream-indicator">● LIVE VISION STREAM</div>
                     <div class="stream-fps"><span id="fps-counter">0.0</span> FPS</div>
                     <div class="stylus-status-tag" id="pen-status-pill">✍️ Pen Ready</div>
+                    <div class="emotion-floating-tag" id="floating-emotion">Emotion: Neutral 😐</div>
                 </div>
 
                 <div class="quick-status-bar">
                     <div class="status-indicator">
                         <span class="dot" id="active-dot"></span>
-                        <span id="system-status-msg">Air Drawing engine active: Wave your index finger to draw!</span>
+                        <span id="system-status-msg">Facial Emotion & Air Drawing engines active in real time</span>
                     </div>
                     <div class="action-toggle-wrapper">
                         <label class="switch">
@@ -61,9 +63,40 @@
                     <div class="card-title">System Mode</div>
                     <div class="mode-selector">
                         <button class="mode-btn active" data-mode="drawing" onclick="setMode('drawing', this)">🎨 Air Canvas (Draw in Air)</button>
-                        <button class="mode-btn" data-mode="all" onclick="setMode('all', this)">⚡ Combined (Draw + Gestures + Face)</button>
+                        <button class="mode-btn" data-mode="emotion" onclick="setMode('emotion', this)">🎭 Facial Emotion AI (Focus Mode)</button>
+                        <button class="mode-btn" data-mode="all" onclick="setMode('all', this)">⚡ Combined (Draw + Emotion + Gestures)</button>
                         <button class="mode-btn" data-mode="gesture_only" onclick="setMode('gesture_only', this)">🎮 Desktop Gestures (OS Control)</button>
-                        <button class="mode-btn" data-mode="face_only" onclick="setMode('face_only', this)">👁️ Face Detection Only</button>
+                    </div>
+                </div>
+
+                <!-- Facial Emotion Card -->
+                <div class="card emotion-card">
+                    <div class="card-title">🎭 Facial Emotion Detection</div>
+                    <div class="emotion-display-row">
+                        <div class="emotion-main-badge" id="emotion-badge">
+                            <span class="emotion-title" id="emotion-name">Neutral 😐</span>
+                            <span class="emotion-conf" id="emotion-conf-label">85% confidence</span>
+                        </div>
+                    </div>
+                    
+                    <div class="meter-group">
+                        <div class="meter-header">
+                            <span>Emotion Confidence</span>
+                            <span id="conf-val">85%</span>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill" id="conf-fill" style="width: 85%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="meter-group">
+                        <div class="meter-header">
+                            <span>Smile Meter 😊</span>
+                            <span id="smile-val">0%</span>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill smile-fill" id="smile-fill" style="width: 0%;"></div>
+                        </div>
                     </div>
                 </div>
 
@@ -121,36 +154,43 @@
                     </div>
                 </div>
 
-                <!-- Air Drawing Guide -->
+                <!-- Emotions & Gestures Cheat Sheet -->
                 <div class="card cheat-sheet-card">
-                    <div class="card-title">How To Draw in the Air 🖐️</div>
+                    <div class="card-title">Emotions & Air Controls Guide 💡</div>
                     <ul class="gesture-list">
+                        <li>
+                            <div class="gesture-icon">😄</div>
+                            <div class="gesture-info">
+                                <strong>Smile & Laugh</strong>
+                                <span>Triggers Happy emotion & lights up Smile Meter!</span>
+                            </div>
+                        </li>
+                        <li>
+                            <div class="gesture-icon">😲</div>
+                            <div class="gesture-info">
+                                <strong>Open Mouth / Raised Brows</strong>
+                                <span>Triggers Surprised expression</span>
+                            </div>
+                        </li>
+                        <li>
+                            <div class="gesture-icon">😠</div>
+                            <div class="gesture-info">
+                                <strong>Furrow Eyebrows</strong>
+                                <span>Triggers Angry / Focused expression</span>
+                            </div>
+                        </li>
+                        <li>
+                            <div class="gesture-icon">😉</div>
+                            <div class="gesture-info">
+                                <strong>Wink One Eye</strong>
+                                <span>Triggers Winking expression detection</span>
+                            </div>
+                        </li>
                         <li>
                             <div class="gesture-icon">☝️</div>
                             <div class="gesture-info">
-                                <strong>Index Finger Only (Draw)</strong>
-                                <span>Wave in the air to draw smooth colored strokes!</span>
-                            </div>
-                        </li>
-                        <li>
-                            <div class="gesture-icon">✌️</div>
-                            <div class="gesture-info">
-                                <strong>Two Fingers Up (Hover / Select)</strong>
-                                <span>Move your hand without drawing, or hover over top palette buttons to pick colors!</span>
-                            </div>
-                        </li>
-                        <li>
-                            <div class="gesture-icon">✊</div>
-                            <div class="gesture-info">
-                                <strong>Closed Fist (Eraser)</strong>
-                                <span>Wave your fist over drawn strokes to rub them out!</span>
-                            </div>
-                        </li>
-                        <li>
-                            <div class="gesture-icon">🔝</div>
-                            <div class="gesture-info">
-                                <strong>Virtual On-Screen Palette</strong>
-                                <span>Touch the top color headers in the video with your fingers to switch tools!</span>
+                                <strong>Index Finger Waving</strong>
+                                <span>Draws in the air with glowing strokes</span>
                             </div>
                         </li>
                     </ul>
@@ -206,7 +246,7 @@
             }).catch(err => console.error("Blackboard toggle failed", err));
         }
 
-        // Live telemetry polling (every 250ms)
+        // Live telemetry polling (every 200ms)
         setInterval(() => {
             fetch('/api/status')
                 .then(res => res.json())
@@ -215,6 +255,24 @@
                     document.getElementById('faces-text').innerText = data.faces_detected;
                     document.getElementById('fps-counter').innerText = data.fps;
                     
+                    // Emotion telemetry updates
+                    if (data.emotion) {
+                        document.getElementById('emotion-name').innerText = data.emotion;
+                        document.getElementById('emotion-conf-label').innerText = data.emotion_confidence + "% confidence";
+                        document.getElementById('conf-val').innerText = data.emotion_confidence + "%";
+                        document.getElementById('conf-fill').style.width = data.emotion_confidence + "%";
+                        
+                        document.getElementById('smile-val').innerText = data.smile_percentage + "%";
+                        document.getElementById('smile-fill').style.width = data.smile_percentage + "%";
+
+                        const floatTag = document.getElementById('floating-emotion');
+                        floatTag.innerText = "Emotion: " + data.emotion;
+
+                        // Emotion badge styling
+                        const badge = document.getElementById('emotion-badge');
+                        badge.className = "emotion-main-badge " + (data.emotion.split(' ')[0].toLowerCase());
+                    }
+
                     const stylus = document.getElementById('stylus-text');
                     stylus.innerText = data.drawing_state;
                     
@@ -236,15 +294,6 @@
                     const colorPill = document.getElementById('color-pill-text');
                     colorPill.innerText = data.current_color.toUpperCase();
 
-                    // Sync active color in UI
-                    const swatches = document.querySelectorAll('.color-swatch');
-                    swatches.forEach(sw => {
-                        if (sw.getAttribute('title').toLowerCase().includes(data.current_color.toLowerCase())) {
-                            swatches.forEach(s => s.classList.remove('active'));
-                            sw.classList.add('active');
-                        }
-                    });
-
                     // Sync blackboard switch
                     const bbSwitch = document.getElementById('blackboard-checkbox');
                     if (bbSwitch) {
@@ -252,7 +301,7 @@
                     }
                 })
                 .catch(err => console.error("Telemetry error", err));
-        }, 250);
+        }, 200);
     </script>
 </body>
 </html>
