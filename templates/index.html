@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VisionSync — Air Canvas & Facial Emotion AI</title>
+    <title>VisionSync — Gesture Tasks, Air Canvas & Emotion AI</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,24 +14,24 @@
         <!-- Navigation Header -->
         <header class="navbar">
             <div class="brand">
-                <div class="logo-icon">🎭</div>
+                <div class="logo-icon">🖐️</div>
                 <div>
                     <h2>VisionSync AI Studio</h2>
-                    <span class="subtext">Facial Emotion AI & Air Canvas Virtual Drawing</span>
+                    <span class="subtext">Smart Gesture Tasks, Air Mouse, Air Canvas & Emotion AI</span>
                 </div>
             </div>
             <div class="header-status">
                 <span class="badge online">● System Active</span>
-                <span class="tech-pill">Emotion AI</span>
+                <span class="tech-pill">Gesture Tasks</span>
+                <span class="tech-pill">Air Mouse</span>
                 <span class="tech-pill">Air Canvas</span>
-                <span class="tech-pill">MediaPipe Blendshapes</span>
-                <span class="tech-pill">OpenCV</span>
+                <span class="tech-pill">Emotion AI</span>
             </div>
         </header>
 
         <!-- Main Content -->
         <main class="dashboard-grid">
-            <!-- Left: Video Stream -->
+            <!-- Left: Video Stream + Action Log -->
             <section class="video-panel">
                 <div class="feed-wrapper">
                     <img id="video-stream" src="{{ url_for('video_feed') }}" alt="Live Feed">
@@ -44,14 +44,39 @@
                 <div class="quick-status-bar">
                     <div class="status-indicator">
                         <span class="dot" id="active-dot"></span>
-                        <span id="system-status-msg">Facial Emotion & Air Drawing engines active in real time</span>
+                        <span id="system-status-msg">Air Drawing engine active: Wave your index finger to draw!</span>
                     </div>
-                    <div class="action-toggle-wrapper">
-                        <label class="switch">
-                            <input type="checkbox" id="blackboard-checkbox" onchange="toggleBlackboardMode(this.checked)">
-                            <span class="slider round"></span>
-                        </label>
-                        <span class="toggle-label">Dark Blackboard Mode</span>
+                    <div class="toggles-group">
+                        <div class="action-toggle-wrapper">
+                            <label class="switch">
+                                <input type="checkbox" id="actions-checkbox" checked onchange="toggleOSActions(this.checked)">
+                                <span class="slider round"></span>
+                            </label>
+                            <span class="toggle-label">OS Actions</span>
+                        </div>
+                        <div class="action-toggle-wrapper">
+                            <label class="switch">
+                                <input type="checkbox" id="blackboard-checkbox" onchange="toggleBlackboardMode(this.checked)">
+                                <span class="slider round"></span>
+                            </label>
+                            <span class="toggle-label">Blackboard</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Gesture Actions Feed -->
+                <div class="card action-log-card">
+                    <div class="log-header">
+                        <div class="card-title" style="margin-bottom:0;">⚡ Live Gesture Execution Feed</div>
+                        <div class="vol-pill" id="sys-vol-pill">🔊 Vol: --%</div>
+                    </div>
+                    <div id="action-toast-banner" class="action-toast-banner hidden"></div>
+                    <ul id="action-history-list" class="action-history-list">
+                        <li class="empty-log">Switch to <strong>Gesture Tasks</strong> or <strong>Air Mouse</strong> mode and show a hand gesture to run OS tasks!</li>
+                    </ul>
+                    <div id="screenshot-preview-bar" class="screenshot-bar hidden">
+                        <span>📸 Latest Snap:</span>
+                        <a id="screenshot-link" href="#" target="_blank">View Screenshot</a>
                     </div>
                 </div>
             </section>
@@ -63,10 +88,40 @@
                     <div class="card-title">System Mode</div>
                     <div class="mode-selector">
                         <button class="mode-btn active" data-mode="drawing" onclick="setMode('drawing', this)">🎨 Air Canvas (Draw in Air)</button>
-                        <button class="mode-btn" data-mode="emotion" onclick="setMode('emotion', this)">🎭 Facial Emotion AI (Focus Mode)</button>
-                        <button class="mode-btn" data-mode="all" onclick="setMode('all', this)">⚡ Combined (Draw + Emotion + Gestures)</button>
-                        <button class="mode-btn" data-mode="gesture_only" onclick="setMode('gesture_only', this)">🎮 Desktop Gestures (OS Control)</button>
+                        <button class="mode-btn" data-mode="gesture_only" onclick="setMode('gesture_only', this)">🎮 Gesture Tasks (OS / Slides / Browser)</button>
+                        <button class="mode-btn" data-mode="air_mouse" onclick="setMode('air_mouse', this)">🖱️ Touchless Air Mouse</button>
+                        <button class="mode-btn" data-mode="emotion" onclick="setMode('emotion', this)">🎭 Facial Emotion AI (Focus)</button>
+                        <button class="mode-btn" data-mode="all" onclick="setMode('all', this)">⚡ Combined (Draw + Emotion)</button>
                     </div>
+                </div>
+
+                <!-- Gesture Task Profiles Card -->
+                <div class="card gesture-tasks-card">
+                    <div class="card-title">🎮 Gesture Task Profile</div>
+                    <div class="profile-tabs">
+                        <button class="profile-btn active" data-profile="os_media" onclick="setProfile('os_media', this)">OS & Media</button>
+                        <button class="profile-btn" data-profile="presentation" onclick="setProfile('presentation', this)">Slides</button>
+                        <button class="profile-btn" data-profile="browser" onclick="setProfile('browser', this)">Browser</button>
+                    </div>
+
+                    <div class="meter-group" style="margin-top: 10px;">
+                        <div class="meter-header">
+                            <span>Hold-to-Confirm Ring</span>
+                            <span id="hold-val">0%</span>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill hold-fill" id="hold-fill" style="width: 0%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="url-config-row">
+                        <input type="text" id="custom-url-input" value="https://github.com" placeholder="https://github.com" aria-label="Custom Browser URL">
+                        <button class="btn-small" onclick="saveCustomUrl()">Set URL</button>
+                    </div>
+
+                    <ul class="mapping-list" id="mapping-list">
+                        <!-- Dynamically populated based on active profile / Air Mouse -->
+                    </ul>
                 </div>
 
                 <!-- Facial Emotion Card -->
@@ -76,16 +131,6 @@
                         <div class="emotion-main-badge" id="emotion-badge">
                             <span class="emotion-title" id="emotion-name">Neutral 😐</span>
                             <span class="emotion-conf" id="emotion-conf-label">85% confidence</span>
-                        </div>
-                    </div>
-                    
-                    <div class="meter-group">
-                        <div class="meter-header">
-                            <span>Emotion Confidence</span>
-                            <span id="conf-val">85%</span>
-                        </div>
-                        <div class="progress-track">
-                            <div class="progress-fill" id="conf-fill" style="width: 85%;"></div>
                         </div>
                     </div>
 
@@ -102,10 +147,8 @@
 
                 <!-- Air Canvas Palette Toolkit -->
                 <div class="card canvas-toolkit-card">
-                    <div class="card-title">Air Canvas Palette & Tools</div>
-                    
+                    <div class="card-title">🎨 Air Canvas Palette & Tools</div>
                     <div class="tool-section">
-                        <span class="section-label">Select Color</span>
                         <div class="color-palette">
                             <button class="color-swatch active" style="--c: #38bdf8;" title="Neon Cyan" onclick="selectColor('cyan', this)"></button>
                             <button class="color-swatch" style="--c: #10b981;" title="Neon Green" onclick="selectColor('green', this)"></button>
@@ -118,18 +161,17 @@
                     </div>
 
                     <div class="tool-section">
-                        <span class="section-label">Brush Thickness</span>
                         <div class="size-selector">
-                            <button class="size-btn" onclick="selectSize(3, this)">Fine (3px)</button>
-                            <button class="size-btn active" onclick="selectSize(6, this)">Medium (6px)</button>
-                            <button class="size-btn" onclick="selectSize(12, this)">Bold (12px)</button>
-                            <button class="size-btn" onclick="selectSize(20, this)">Marker (20px)</button>
+                            <button class="size-btn" onclick="selectSize(3, this)">Fine</button>
+                            <button class="size-btn active" onclick="selectSize(6, this)">Medium</button>
+                            <button class="size-btn" onclick="selectSize(12, this)">Bold</button>
+                            <button class="size-btn" onclick="selectSize(20, this)">Marker</button>
                         </div>
                     </div>
 
                     <div class="canvas-actions-row">
-                        <button class="btn btn-danger" onclick="clearCanvas()">🗑️ Clear Canvas</button>
-                        <a href="{{ url_for('download_canvas') }}" class="btn btn-download" download="air_drawing.png">💾 Save Artwork</a>
+                        <button class="btn btn-danger" onclick="clearCanvas()">🗑️ Clear</button>
+                        <a href="{{ url_for('download_canvas') }}" class="btn btn-download" download="air_drawing.png">💾 Save Art</a>
                     </div>
                 </div>
 
@@ -137,70 +179,47 @@
                 <div class="card telemetry-card">
                     <div class="card-title">Live Telemetry</div>
                     <div class="metric-row">
-                        <span class="label">Air Stylus State</span>
-                        <span class="metric-badge stylus" id="stylus-text">Standby</span>
-                    </div>
-                    <div class="metric-row">
-                        <span class="label">Active Tool</span>
-                        <span class="metric-badge color-pill" id="color-pill-text">CYAN</span>
-                    </div>
-                    <div class="metric-row">
-                        <span class="label">Hand Gesture</span>
+                        <span class="label">Detected Gesture</span>
                         <span class="metric-badge gesture" id="gesture-text">None</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="label">Air Stylus / Mouse</span>
+                        <span class="metric-badge stylus" id="stylus-text">Standby</span>
                     </div>
                     <div class="metric-row">
                         <span class="label">Faces in Frame</span>
                         <span class="metric-badge faces" id="faces-text">0</span>
                     </div>
                 </div>
-
-                <!-- Emotions & Gestures Cheat Sheet -->
-                <div class="card cheat-sheet-card">
-                    <div class="card-title">Emotions & Air Controls Guide 💡</div>
-                    <ul class="gesture-list">
-                        <li>
-                            <div class="gesture-icon">😄</div>
-                            <div class="gesture-info">
-                                <strong>Smile & Laugh</strong>
-                                <span>Triggers Happy emotion & lights up Smile Meter!</span>
-                            </div>
-                        </li>
-                        <li>
-                            <div class="gesture-icon">😲</div>
-                            <div class="gesture-info">
-                                <strong>Open Mouth / Raised Brows</strong>
-                                <span>Triggers Surprised expression</span>
-                            </div>
-                        </li>
-                        <li>
-                            <div class="gesture-icon">😠</div>
-                            <div class="gesture-info">
-                                <strong>Furrow Eyebrows</strong>
-                                <span>Triggers Angry / Focused expression</span>
-                            </div>
-                        </li>
-                        <li>
-                            <div class="gesture-icon">😉</div>
-                            <div class="gesture-info">
-                                <strong>Wink One Eye</strong>
-                                <span>Triggers Winking expression detection</span>
-                            </div>
-                        </li>
-                        <li>
-                            <div class="gesture-icon">☝️</div>
-                            <div class="gesture-info">
-                                <strong>Index Finger Waving</strong>
-                                <span>Draws in the air with glowing strokes</span>
-                            </div>
-                        </li>
-                    </ul>
-                </div>
             </aside>
         </main>
     </div>
 
     <script>
+        const PROFILES = {{ profiles | tojson }};
+        const AIR_MOUSE_MAPPINGS = [
+            { gesture: "☝️ Index Move", action: "Move OS Mouse Cursor" },
+            { gesture: "🤏 Thumb-Index Pinch", action: "Left Click" },
+            { gesture: "3️⃣ Three Fingers (Hold)", action: "Right Click" },
+            { gesture: "✌️ Peace (Up / Down)", action: "Smooth Scroll Up / Down" },
+            { gesture: "✊ Closed Fist", action: "Pause Cursor" }
+        ];
+
+        let currentMode = "drawing";
+        let currentProfile = "os_media";
+
+        function renderMappings() {
+            const list = document.getElementById("mapping-list");
+            const items = currentMode === "air_mouse"
+                ? AIR_MOUSE_MAPPINGS
+                : (PROFILES[currentProfile]?.mappings || []);
+            list.innerHTML = items.map(item =>
+                `<li><span class="map-g">${item.gesture}</span><span class="map-a">${item.action}</span></li>`
+            ).join("");
+        }
+
         function setMode(mode, btn) {
+            currentMode = mode;
             fetch('/api/mode', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -208,7 +227,40 @@
             }).then(() => {
                 document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
+                renderMappings();
             }).catch(err => console.error("Mode update failed", err));
+        }
+
+        function setProfile(profile, btn) {
+            currentProfile = profile;
+            fetch('/api/gesture/profile', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ profile: profile })
+            }).then(() => {
+                document.querySelectorAll('.profile-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                renderMappings();
+            }).catch(err => console.error("Profile update failed", err));
+        }
+
+        function saveCustomUrl() {
+            const url = document.getElementById("custom-url-input").value;
+            fetch('/api/gesture/url', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: url })
+            }).then(r => r.json()).then(data => {
+                document.getElementById("custom-url-input").value = data.custom_url;
+            });
+        }
+
+        function toggleOSActions(enabled) {
+            fetch('/api/toggle_actions', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ enabled: enabled })
+            });
         }
 
         function selectColor(color, btn) {
@@ -219,7 +271,7 @@
             }).then(() => {
                 document.querySelectorAll('.color-swatch').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
-            }).catch(err => console.error("Color change failed", err));
+            });
         }
 
         function selectSize(size, btn) {
@@ -230,12 +282,11 @@
             }).then(() => {
                 document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
-            }).catch(err => console.error("Size change failed", err));
+            });
         }
 
         function clearCanvas() {
-            fetch('/api/canvas/clear', { method: 'POST' })
-                .catch(err => console.error("Clear failed", err));
+            fetch('/api/canvas/clear', { method: 'POST' });
         }
 
         function toggleBlackboardMode(enabled) {
@@ -243,8 +294,10 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ enabled: enabled })
-            }).catch(err => console.error("Blackboard toggle failed", err));
+            });
         }
+
+        renderMappings();
 
         // Live telemetry polling (every 200ms)
         setInterval(() => {
@@ -254,51 +307,83 @@
                     document.getElementById('gesture-text').innerText = data.gesture;
                     document.getElementById('faces-text').innerText = data.faces_detected;
                     document.getElementById('fps-counter').innerText = data.fps;
-                    
-                    // Emotion telemetry updates
+
+                    // Hold progress meter
+                    document.getElementById('hold-val').innerText = data.hold_progress + "%";
+                    document.getElementById('hold-fill').style.width = data.hold_progress + "%";
+
+                    // System Volume badge
+                    const volPill = document.getElementById('sys-vol-pill');
+                    if (data.system_muted) {
+                        volPill.innerText = "🔇 Muted";
+                    } else if (data.system_volume !== null && data.system_volume !== undefined) {
+                        volPill.innerText = `🔊 Vol: ${data.system_volume}%`;
+                    }
+
+                    // Emotion telemetry
                     if (data.emotion) {
                         document.getElementById('emotion-name').innerText = data.emotion;
                         document.getElementById('emotion-conf-label').innerText = data.emotion_confidence + "% confidence";
-                        document.getElementById('conf-val').innerText = data.emotion_confidence + "%";
-                        document.getElementById('conf-fill').style.width = data.emotion_confidence + "%";
-                        
                         document.getElementById('smile-val').innerText = data.smile_percentage + "%";
                         document.getElementById('smile-fill').style.width = data.smile_percentage + "%";
-
-                        const floatTag = document.getElementById('floating-emotion');
-                        floatTag.innerText = "Emotion: " + data.emotion;
-
-                        // Emotion badge styling
+                        document.getElementById('floating-emotion').innerText = "Emotion: " + data.emotion;
                         const badge = document.getElementById('emotion-badge');
                         badge.className = "emotion-main-badge " + (data.emotion.split(' ')[0].toLowerCase());
                     }
 
+                    // Status message & pill
+                    const statusMsg = document.getElementById('system-status-msg');
                     const stylus = document.getElementById('stylus-text');
-                    stylus.innerText = data.drawing_state;
-                    
                     const penPill = document.getElementById('pen-status-pill');
-                    if (data.drawing_state.includes("Drawing")) {
-                        penPill.innerText = "✍️ Drawing...";
-                        penPill.className = "stylus-status-tag drawing";
-                    } else if (data.drawing_state.includes("Hover")) {
-                        penPill.innerText = "✋ Hover / Select";
+
+                    if (data.mode === 'gesture_only') {
+                        statusMsg.innerText = `Gesture Tasks (${data.gesture_profile.toUpperCase()}): Show hand gesture to trigger OS tasks`;
+                        stylus.innerText = data.gesture;
+                        penPill.innerText = `🎮 ${data.gesture}`;
                         penPill.className = "stylus-status-tag hover";
-                    } else if (data.drawing_state.includes("Eraser")) {
-                        penPill.innerText = "🧹 Rubbing / Eraser";
-                        penPill.className = "stylus-status-tag eraser";
+                    } else if (data.mode === 'air_mouse') {
+                        statusMsg.innerText = "Air Mouse active: Move index finger for cursor, pinch to click!";
+                        stylus.innerText = data.mouse_state;
+                        penPill.innerText = `🖱️ ${data.mouse_state}`;
+                        penPill.className = "stylus-status-tag drawing";
                     } else {
-                        penPill.innerText = "💤 Standby";
-                        penPill.className = "stylus-status-tag";
+                        statusMsg.innerText = "Air Drawing & Emotion engines active in real time";
+                        stylus.innerText = data.drawing_state;
+                        if (data.drawing_state.includes("Drawing")) {
+                            penPill.innerText = "✍️ Drawing...";
+                            penPill.className = "stylus-status-tag drawing";
+                        } else if (data.drawing_state.includes("Hover")) {
+                            penPill.innerText = "✋ Hover / Select";
+                            penPill.className = "stylus-status-tag hover";
+                        } else if (data.drawing_state.includes("Eraser")) {
+                            penPill.innerText = "🧹 Rubbing / Eraser";
+                            penPill.className = "stylus-status-tag eraser";
+                        } else {
+                            penPill.innerText = "💤 Standby";
+                            penPill.className = "stylus-status-tag";
+                        }
                     }
 
-                    const colorPill = document.getElementById('color-pill-text');
-                    colorPill.innerText = data.current_color.toUpperCase();
-
-                    // Sync blackboard switch
-                    const bbSwitch = document.getElementById('blackboard-checkbox');
-                    if (bbSwitch) {
-                        bbSwitch.checked = data.blackboard_mode;
+                    // Action History Log
+                    const histList = document.getElementById('action-history-list');
+                    if (data.action_history && data.action_history.length > 0) {
+                        histList.innerHTML = data.action_history.slice(0, 5).map(item =>
+                            `<li><span class="log-time">${item.time}</span><span class="log-gesture">${item.gesture}</span><span class="log-action">${item.action}</span></li>`
+                        ).join("");
                     }
+
+                    // Latest Screenshot link
+                    if (data.last_screenshot) {
+                        const bar = document.getElementById('screenshot-preview-bar');
+                        const link = document.getElementById('screenshot-link');
+                        bar.classList.remove('hidden');
+                        link.href = '/screenshots/' + encodeURIComponent(data.last_screenshot);
+                        link.innerText = data.last_screenshot;
+                    }
+
+                    // Sync switches
+                    document.getElementById('blackboard-checkbox').checked = data.blackboard_mode;
+                    document.getElementById('actions-checkbox').checked = data.actions_enabled;
                 })
                 .catch(err => console.error("Telemetry error", err));
         }, 200);
