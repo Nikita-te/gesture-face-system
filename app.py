@@ -28,11 +28,16 @@ def index():
 
 @app.route('/video_feed')
 def video_feed():
-    return Response(gen_frames(), mimetype='multipart/x-mixed-replace; boundary=frame')
+    resp = Response(gen_frames(), mimetype='multipart/x-mixed-replace; boundary=frame')
+    resp.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    resp.headers['Pragma'] = 'no-cache'
+    resp.headers['X-Accel-Buffering'] = 'no'
+    return resp
 
 
 @app.route('/api/status')
 def get_status():
+    vision.refresh_audio_async()
     return jsonify({
         "gesture": vision.current_gesture,
         "faces_detected": vision.faces_detected,
@@ -40,6 +45,7 @@ def get_status():
         "emotion_confidence": int(vision.emotion_confidence * 100),
         "smile_percentage": vision.smile_percentage,
         "fps": round(vision.fps, 1),
+        "latency_ms": round(vision.latency_ms, 1),
         "mode": vision.mode,
         "gesture_profile": vision.gesture_profile,
         "actions_enabled": vision.actions_enabled,
@@ -109,6 +115,15 @@ def set_camera_source():
         "connected": ok,
         "camera_source": active_src
     })
+
+
+@app.route('/api/camera/optimize_ipcam', methods=['POST'])
+def optimize_ipcam():
+    data = request.get_json() or {}
+    res = data.get('resolution', '640x480')
+    qual = int(data.get('quality', 45))
+    ok, info = vision.optimize_ip_cam(res, qual)
+    return jsonify({"status": "success" if ok else "error", "detail": info})
 
 
 @app.route('/screenshots/<path:filename>')

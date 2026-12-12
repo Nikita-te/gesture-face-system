@@ -36,7 +36,7 @@
                 <div class="feed-wrapper">
                     <img id="video-stream" src="{{ url_for('video_feed') }}" alt="Live Feed">
                     <div class="stream-tag" id="stream-indicator">● LIVE VISION STREAM</div>
-                    <div class="stream-fps"><span id="fps-counter">0.0</span> FPS</div>
+                    <div class="stream-fps"><span id="fps-counter">0.0</span> FPS · <span id="latency-counter">0</span>ms</div>
                     <div class="stylus-status-tag" id="pen-status-pill">✍️ Pen Ready</div>
                     <div class="emotion-floating-tag" id="floating-emotion">Emotion: Neutral 😐</div>
                 </div>
@@ -89,6 +89,7 @@
                     <div class="url-config-row" style="margin-top: 8px;">
                         <input type="text" id="cam-source-input" value="http://192.168.31.211:8080/video" placeholder="0 or http://192.168.x.x:8080/video" aria-label="Camera Source">
                         <button class="btn-small" onclick="applyCameraSource(document.getElementById('cam-source-input').value)">Connect</button>
+                        <button class="btn-small" onclick="boostIPCam()" title="Set Phone IP Webcam to 640x480 @ Q45 for 30 FPS">⚡ 640x480</button>
                         <button class="btn-small" onclick="applyCameraSource('0')">Laptop Cam</button>
                     </div>
                 </div>
@@ -321,6 +322,18 @@
             });
         }
 
+        function boostIPCam() {
+            fetch('/api/camera/optimize_ipcam', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ resolution: '640x480', quality: 45 })
+            }).then(r => r.json()).then(data => {
+                if (data.status === 'success') {
+                    document.getElementById('cam-status-pill').innerText = `⚡ Boosted (${data.detail})`;
+                }
+            });
+        }
+
         renderMappings();
 
         // Live telemetry polling (every 200ms)
@@ -331,6 +344,7 @@
                     document.getElementById('gesture-text').innerText = data.gesture;
                     document.getElementById('faces-text').innerText = data.faces_detected;
                     document.getElementById('fps-counter').innerText = data.fps;
+                    document.getElementById('latency-counter').innerText = Math.round(data.latency_ms || 0);
 
                     // Hold progress meter
                     document.getElementById('hold-val').innerText = data.hold_progress + "%";
