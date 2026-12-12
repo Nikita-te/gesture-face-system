@@ -79,6 +79,19 @@
                         <a id="screenshot-link" href="#" target="_blank">View Screenshot</a>
                     </div>
                 </div>
+
+                <!-- Camera Source Switcher -->
+                <div class="card camera-source-card">
+                    <div class="log-header">
+                        <div class="card-title" style="margin-bottom:0;">📷 Camera Source</div>
+                        <span class="vol-pill" id="cam-status-pill">● Connecting...</span>
+                    </div>
+                    <div class="url-config-row" style="margin-top: 8px;">
+                        <input type="text" id="cam-source-input" value="http://192.168.31.211:8080/video" placeholder="0 or http://192.168.x.x:8080/video" aria-label="Camera Source">
+                        <button class="btn-small" onclick="applyCameraSource(document.getElementById('cam-source-input').value)">Connect</button>
+                        <button class="btn-small" onclick="applyCameraSource('0')">Laptop Cam</button>
+                    </div>
+                </div>
             </section>
 
             <!-- Right: Controls & Telemetry -->
@@ -297,6 +310,17 @@
             });
         }
 
+        function applyCameraSource(src) {
+            document.getElementById('cam-source-input').value = src;
+            fetch('/api/camera/source', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ source: src })
+            }).then(r => r.json()).then(data => {
+                document.getElementById('cam-source-input').value = data.camera_source;
+            });
+        }
+
         renderMappings();
 
         // Live telemetry polling (every 200ms)
@@ -318,6 +342,13 @@
                         volPill.innerText = "🔇 Muted";
                     } else if (data.system_volume !== null && data.system_volume !== undefined) {
                         volPill.innerText = `🔊 Vol: ${data.system_volume}%`;
+                    }
+
+                    // Camera Status badge
+                    const camPill = document.getElementById('cam-status-pill');
+                    if (camPill) {
+                        camPill.innerText = data.camera_connected ? `● Live (${data.camera_source === '0' ? 'Webcam 0' : 'IP Cam'})` : '● Standby';
+                        camPill.style.color = data.camera_connected ? 'var(--accent-green)' : 'var(--accent-red)';
                     }
 
                     // Emotion telemetry

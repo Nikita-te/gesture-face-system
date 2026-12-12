@@ -54,7 +54,9 @@ def get_status():
         "drawing_state": vision.drawing_state,
         "current_color": vision.current_color_name,
         "brush_size": vision.brush_size,
-        "blackboard_mode": vision.blackboard_mode
+        "blackboard_mode": vision.blackboard_mode,
+        "camera_source": str(vision.camera_source),
+        "camera_connected": vision.is_camera_open
     })
 
 
@@ -95,6 +97,18 @@ def set_custom_url():
     url = (data.get('url') or '').strip()
     vision.set_custom_url(url)
     return jsonify({"status": "success", "custom_url": vision.custom_url})
+
+
+@app.route('/api/camera/source', methods=['POST'])
+def set_camera_source():
+    data = request.get_json() or {}
+    source = data.get('source', '0')
+    ok, active_src = vision.set_camera_source(source)
+    return jsonify({
+        "status": "success" if ok else "fallback",
+        "connected": ok,
+        "camera_source": active_src
+    })
 
 
 @app.route('/screenshots/<path:filename>')

@@ -7,6 +7,7 @@ import time
 import math
 import os
 import logging
+import threading
 from collections import deque
 
 from os_controller import OSController
@@ -68,18 +69,15 @@ GESTURE_PROFILES = {
 
 
 class VisionSystem:
-    def __init__(self, camera_index=0):
-        self.camera_index = camera_index
-        self.cap = cv2.VideoCapture(self.camera_index)
-        self.is_camera_open = self.cap.isOpened()
-
-        if self.is_camera_open:
-            self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-            self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
-            self.cap.set(cv2.CAP_PROP_FPS, 30)
-            logger.info("Webcam initialized successfully.")
-        else:
-            logger.warning("Camera could not be opened. Fallback test frame will be rendered.")
+    def __init__(self, camera_source=None):
+        default_source = os.environ.get("CAMERA_SOURCE", "http://192.168.31.211:8080/video")
+        self.cam_lock = threading.Lock()
+        self.camera_source = self._normalize_camera_source(
+            default_source if camera_source is None else camera_source
+        )
+        self.cap = None
+        self.is_camera_open = False
+        self._open_camera()
 
         base_dir = os.path.dirname(__file__)
 
@@ -706,16 +704,23 @@ class VisionSystem:
         return buffer.tobytes()
 
     def process_frame(self):
-        if not self.is_camera_open:
-            self.cap.open(self.camera_index)
-            self.is_camera_open = self.cap.isOpened()
-            if not self.is_camera_open:
-                time.sleep(0.05)
+        with self.cam_lock:
+            if not self.is_camera_open or self.cap is None:
+                self._open_camera_unlocked()
+                if not self.is_camera_open:
+                    time.sleep(0.05)
+                    return self._generate_fallback_frame()
+
+            success, frame = self.cap.read()
+            if not success or frame is None:
+                if self.cap is not None:
+                    self.cap.release()
+                    self.cap = None
+                self.is_camera_open = False
                 return self._generate_fallback_frame()
 
-        success, frame = self.cap.read()
-        if not success:
-            return self._generate_fallback_frame()
+        if frame.shape[1] != 640 or frame.shape[0] != 480:
+            frame = cv2.resize(frame, (640, 480), interpolation=cv2.INTER_AREA)
 
         frame = cv2.flip(frame, 1)
         h, w, _ = frame.shape
@@ -926,6 +931,51 @@ class VisionSystem:
         ret, buffer = cv2.imencode('.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
         return buffer.tobytes()
 
+    def _normalize_camera_source(self, source):
+        """Accepts int index (0, 1) or IP camera host/URL and normalizes to OpenCV VideoCapture input."""
+        if isinstance(source, int):
+            return source
+        src = str(source).strip()
+        if src.isdigit():
+            return int(src)
+        if not src.startswith(("http://", "https://", "rtsp://")):
+            src = "http://" + src
+        # If user passed base IP Webcam address without path (e.g. http://192.168.31.211:8080), append /video
+        if src.startswith(("http://", "https://")):
+            rest = src.split("://", 1)[1]
+            if "/" not in rest:
+                src = src + "/video"
+            elif rest.endswith("/"):
+                src = src + "video"
+        return src
+
+    def _open_camera_unlocked(self):
+        if self.cap is not None:
+            self.cap.release()
+            self.cap = None
+        self.cap = cv2.VideoCapture(self.camera_source)
+        self.is_camera_open = self.cap.isOpened()
+        if self.is_camera_open:
+            self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+            if isinstance(self.camera_source, int):
+                self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+                self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+                self.cap.set(cv2.CAP_PROP_FPS, 30)
+            logger.info(f"Camera initialized successfully: {self.camera_source}")
+        else:
+            logger.warning(f"Camera could not be opened ({self.camera_source}). Fallback test frame will be rendered.")
+
+    def _open_camera(self):
+        with self.cam_lock:
+            self._open_camera_unlocked()
+
+    def set_camera_source(self, source):
+        normalized = self._normalize_camera_source(source)
+        with self.cam_lock:
+            self.camera_source = normalized
+            self._open_camera_unlocked()
+        return self.is_camera_open, str(self.camera_source)
+
     def set_mode(self, new_mode):
         if new_mode in ['drawing', 'all', 'emotion', 'gesture_only', 'air_mouse', 'face_only']:
             self.mode = new_mode
@@ -951,5 +1001,8 @@ class VisionSystem:
         self.actions_enabled = bool(enabled)
 
     def release(self):
-        if self.cap and self.is_camera_open:
-            self.cap.release()
+        with self.cam_lock:
+            if self.cap is not None:
+                self.cap.release()
+                self.cap = None
+            self.is_camera_open = False
