@@ -1,62 +1,124 @@
-# 🖐️ VisionSync: Smart Gesture Tasks, Air Mouse, Air Canvas & Emotion AI
+# 🖐️ Gesture & Face Recognition System (VisionSync AI Studio)
 
-A real-time, browser-based computer vision application built with **Flask**, **OpenCV**, **MediaPipe**, and **X11 XTEST / PyAutoGUI**. This system delivers **multi-profile hand gesture OS automation**, a **touchless Air Mouse**, an **interactive Air Canvas for in-air drawing**, and **real-time facial emotion AI**.
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-3.x-black?logo=flask)
+![OpenCV](https://img.shields.io/badge/OpenCV-Computer%20Vision-green?logo=opencv)
+![MediaPipe](https://img.shields.io/badge/MediaPipe-Tasks%20AI-orange)
+![License](https://img.shields.io/badge/License-MIT-purple)
+
+A real-time **Gesture, Face & Emotion Recognition** web application built with **Flask**, **OpenCV**, **MediaPipe**, **X11 XTEST**, and **PyAutoGUI**. It combines **touchless OS & browser automation**, a **virtual Air Mouse**, an **in-air Air Canvas drawing studio**, and **real-time facial emotion detection** inside a responsive dark-mode browser dashboard.
 
 ---
 
-## 🌟 Key Features
+## 📋 Overview
 
-- **🎮 Smart Hand Gesture Tasks (3 Profiles + Hold-to-Confirm Ring)**:
-  - **OS & Media Control**: Volume Up/Down (`pactl`/`wpctl`), Mute Toggle, Play/Pause, Scroll Up/Down, Screenshot Capture (`gnome-screenshot`/X11), Open Browser URL, and Swipe Left/Right for Prev/Next Track.
-  - **Presentation & Slides**: Swipe Left/Right for Previous/Next Slide, Scroll, Pause Slideshow, Screenshot, and Window Switching (`Alt+Tab`).
-  - **Browser & Reading**: Swipe Left/Right for Prev/Next Browser Tab, Scroll, Zoom In/Out (`Ctrl +` / `Ctrl -`), Screenshot, and Custom URL launch.
-  - **Anti-Accidental Triggering**: Discrete actions display an on-screen circular **Hold-to-Confirm** progress arc (`0.45s`) and a live **Action Toast + Execution Log**.
-- **🖱️ Touchless Air Mouse**:
-  - Move cursor smoothly across your desktop (`1920x1080`) using your index finger inside the active tracking box.
-  - **Thumb-Index Pinch** → Left Click, **Three Fingers (Hold)** → Right Click, **Two Fingers Up/Down** → Smooth Scroll, **Fist** → Pause Cursor.
-- **🎭 Real-Time Facial Emotion AI**:
-  - Uses Google MediaPipe's **FaceLandmarker (52 ARKit Blendshapes)** to classify **Happy 😄**, **Surprised 😲**, **Angry 😠**, **Sad 😢**, **Disgusted 🤢**, **Winking 😉**, and **Neutral 😐** with live confidence & smile meters.
-- **🎨 Air Canvas (In-Air Finger Drawing)**:
-  - Wave your index finger in the air to draw glowing strokes, hover with two fingers (`✌️`) over the floating top palette to switch colors, erase with a closed fist (`✊`), toggle Dark Blackboard mode, and export PNG artwork.
+- **Hand Gesture Detection & OS Control**: 21-point 3D hand landmark tracking via Google MediaPipe (`RunningMode.VIDEO`) powering 3 switchable task profiles (**OS & Media**, **Presentation**, **Browser**) with dynamic **Swipe Left/Right** detection and an anti-accidental **Hold-to-Confirm** progress ring.
+- **Touchless Air Mouse**: Move the desktop cursor smoothly with your index finger, pinch thumb + index to left-click, hold three fingers to right-click, and scroll with two fingers.
+- **Air Canvas (In-Air Drawing)**: Wave your index finger in front of the camera to paint smooth neon strokes, hover with two fingers (`✌️`) over the floating top palette to switch colors, erase with a closed fist (`✊`), toggle Dark Blackboard mode, and export artwork as PNG.
+- **Face Tracking & Emotion AI**: Tracks 478 facial landmarks and 52 ARKit blendshapes (`FaceLandmarker`) to classify **Happy 😄**, **Surprised 😲**, **Angry 😠**, **Sad 😢**, **Disgusted 🤢**, **Winking 😉**, and **Neutral 😐** with live confidence & smile meters, plus OpenCV Haar Cascade fallback.
+- **Low-Latency Camera Pipeline**: Dedicated zero-buffer background stream reader (`ZeroLagStreamReader`) supporting both **local webcams** and **wireless IP Webcam streams** (`http://<phone-ip>:8080/video`), with `RunningMode.VIDEO` tracking, downscaled `320x240` inference, and live camera switching from the UI.
 
 ---
 
 ## 🛠️ Tech Stack
 
-| Component | Technology | Purpose |
-| :--- | :--- | :--- |
-| **Backend** | Python 3, Flask | Server, MJPEG streaming API, REST endpoints |
-| **Hand & Emotion AI** | MediaPipe Tasks | 21-point hand landmarks, gesture classification, 52 facial blendshapes |
-| **OS Automation** | `os_controller.py` (X11 XTEST, `pactl`, `wpctl`, `gnome-screenshot`, `webbrowser`) | Reliable cursor, scroll, hotkey, media, audio, and screenshot control |
-| **Computer Vision** | OpenCV (`cv2`) | HUD overlays, progress rings, canvas blending, fallback detection |
-| **Frontend** | HTML5, CSS3, JavaScript | Responsive dark-mode studio dashboard with live telemetry & action feed |
+| Layer | Technologies |
+| :--- | :--- |
+| **Backend & Streaming** | Python 3, Flask (`multipart/x-mixed-replace` MJPEG), REST JSON APIs |
+| **Computer Vision & AI** | MediaPipe Tasks (`GestureRecognizer`, `FaceLandmarker`), OpenCV (`cv2`), NumPy |
+| **OS & Browser Automation** | `os_controller.py` (`python-xlib` XTEST, `PyAutoGUI`, `pactl`/`wpctl`, `gnome-screenshot`, `webbrowser`) |
+| **Frontend Dashboard** | HTML5, CSS3 (Glassmorphic Dark UI), Vanilla JavaScript |
 
 ---
 
-## 🚀 Quick Start Guide
+## 🎮 Supported Modes & Gestures
 
+### 1. Gesture Tasks (`OS & Media`, `Presentation`, `Browser`)
+| Gesture | OS & Media | Presentation | Browser |
+| :--- | :--- | :--- | :--- |
+| 👍 **Thumbs Up** | Volume Up (`+5%`) | Next Slide (`Right`) | Next Tab (`Ctrl+Tab`) |
+| 👎 **Thumbs Down** | Volume Down (`-5%`) | Previous Slide (`Left`) | Previous Tab (`Ctrl+Shift+Tab`) |
+| 👋 **Swipe Left / Right** | Prev / Next Track | Prev / Next Slide | Prev / Next Tab |
+| ☝️ **Index Up** | Scroll Up | Scroll Up | Scroll Up |
+| ✌️ **Peace Sign** | Scroll Down | Scroll Down | Scroll Down |
+| 🖐️ **Open Palm (Hold)** | Play / Pause Media | Pause (`Space`) | Zoom In (`Ctrl +`) |
+| ✊ **Closed Fist (Hold)** | Mute / Unmute Audio | — | Zoom Out (`Ctrl -`) |
+| 3️⃣ **Three Fingers (Hold)** | Take Screenshot | Take Screenshot | Take Screenshot |
+| 🤟 **Rock / Love (Hold)** | Open Custom URL | Switch Window (`Alt+Tab`) | Open Custom URL |
+
+### 2. Touchless Air Mouse
+- **☝️ Index Finger Move**: Smooth cursor movement inside the tracking zone
+- **🤏 Thumb–Index Pinch**: Left Click
+- **3️⃣ Three Fingers (Hold)**: Right Click
+- **✌️ Peace (Up / Down)**: Smooth Scroll
+- **✊ Closed Fist**: Pause Cursor
+
+### 3. Air Canvas (Draw in Air)
+- **☝️ Index Finger Only**: Draw glowing strokes in mid-air
+- **✌️ Two Fingers**: Hover / Touch top floating palette to switch colors (`Cyan`, `Green`, `Pink`, `Yellow`, `Red`, `Erase`, `Clear`)
+- **✊ Closed Fist**: Circular Fist Eraser
+- **💾 Export**: Download drawing anytime as `air_drawing.png`
+
+---
+
+## 🚀 Quick Start
+
+### 1. Clone & Install
 ```bash
+git clone https://github.com/Nikita-te/gesture-face-system.git
 cd gesture-face-system
-./venv/bin/python3 app.py
+
+python3 -m venv venv
+source venv/bin/activate       # Windows: venv\Scripts\activate
+pip install -r requirements.txt
 ```
 
-Open **`http://localhost:5000`** in your browser.
+### 2. Run the Application
+```bash
+# Default camera source (or set CAMERA_SOURCE=0 for local laptop webcam)
+CAMERA_SOURCE=0 python3 app.py
+```
+Then open **`http://localhost:5000`** in your browser.
+
+> **Tip (Phone IP Webcam):** Enter `http://<your-phone-ip>:8080/video` directly in the **📷 Camera Source** bar on the dashboard (or click **Laptop Cam** to switch back to webcam `0` anytime).
 
 ---
 
-## 📁 Project Architecture
+## 🔌 API Endpoints
+
+| Endpoint | Method | Description |
+| :--- | :--- | :--- |
+| `/` | `GET` | Main web dashboard |
+| `/video_feed` | `GET` | Live MJPEG stream (`no-store`, zero-buffer headers) |
+| `/api/status` | `GET` | Real-time telemetry (gesture, emotion, FPS, latency, volume, action log) |
+| `/api/mode` | `POST` | Switch mode (`drawing`, `gesture_only`, `air_mouse`, `emotion`, `all`) |
+| `/api/gesture/profile` | `POST` | Switch gesture profile (`os_media`, `presentation`, `browser`) |
+| `/api/gesture/url` | `POST` | Set custom URL for browser-launch gesture |
+| `/api/camera/source` | `POST` | Switch camera source (`0` or IP camera URL) |
+| `/api/camera/optimize_ipcam` | `POST` | Apply `640x480` low-latency preset to IP Webcam server |
+| `/api/canvas/*` | `POST`/`GET` | Color, brush size, blackboard toggle, clear, and PNG download |
+
+---
+
+## 📁 Project Structure
 
 ```
 gesture-face-system/
-├── app.py                              # Flask server, MJPEG feed & REST endpoints
-├── camera.py                           # VisionSystem (Gesture Tasks, Air Mouse, Air Canvas, Emotion AI)
-├── os_controller.py                    # Native Linux X11 XTEST & audio/screenshot automation engine
-├── face_landmarker.task                # MediaPipe 52-blendshape FaceLandmarker model
-├── gesture_recognizer.task             # MediaPipe 21-landmark Hand Gesture model
+├── app.py                              # Flask application & MJPEG/REST endpoints
+├── camera.py                           # VisionSystem (ZeroLagStreamReader, Air Canvas, Air Mouse, Emotion AI)
+├── os_controller.py                    # Linux X11 XTEST, audio, screenshot & browser controller
+├── face_landmarker.task                # MediaPipe FaceLandmarker model (52 blendshapes)
+├── gesture_recognizer.task             # MediaPipe Hand GestureRecognizer model
 ├── haarcascade_frontalface_default.xml # OpenCV Haar cascade face fallback
 ├── haarcascade_smile.xml               # OpenCV Haar cascade smile fallback
 ├── requirements.txt                    # Python dependencies
-├── static/css/style.css                # Glassmorphic dark-theme stylesheet
-├── templates/index.html                # Web dashboard UI
-└── README.md                           # Project documentation
+├── LICENSE                             # MIT License
+├── static/css/style.css                # Responsive dark-mode studio styles
+└── templates/index.html                # Interactive web dashboard
 ```
+
+---
+
+## 📄 License
+
+Licensed under the [MIT License](LICENSE).
